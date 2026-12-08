@@ -1,0 +1,32 @@
+# Save as .github/workflows/update-miles.yml in your repo.
+name: Update Strava miles
+
+on:
+  schedule:
+    - cron: "0 12 * * 1"   # every Monday at 12:00 UTC
+  workflow_dispatch:        # lets you run it manually from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch miles from Strava
+        env:
+          STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          STRAVA_REFRESH_TOKEN: ${{ secrets.STRAVA_REFRESH_TOKEN }}
+          GOAL: "1000"      # your annual miles goal
+        run: node fetch-strava-miles.js
+      - name: Commit if changed
+        run: |
+          git config user.name "miles-bot"
+          git config user.email "miles-bot@users.noreply.github.com"
+          git add miles.json
+          git diff --cached --quiet || (git commit -m "Update miles" && git push)
