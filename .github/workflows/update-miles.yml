@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: update-miles
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -28,4 +32,8 @@ jobs:
           git config user.name "miles-bot"
           git config user.email "miles-bot@users.noreply.github.com"
           git add miles.json
-          git diff --cached --quiet || (git commit -m "Update miles" && git push)
+          if ! git diff --cached --quiet; then
+            git commit -m "Update miles"
+            git pull --rebase -X theirs origin main
+            git push
+          fi
