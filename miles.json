@@ -1,6 +1,6 @@
 {
   "year": 2026,
-  "miles": 2094.4,
+  "miles": 2094.3,
   "count": 178,
   "hours": 177.1,
   "sports": {
@@ -67,6 +67,6 @@
       "hours": 177.1
     }
   ],
-  "allTimeMiles": 10717.1,
-  "updated": "2026-12-08T20:50:45.156Z"
+  "allTimeMiles": 10717.2,
+  "updated": "2026-12-08T20:57:17.320Z"
 }
