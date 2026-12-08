@@ -1,12 +1,12 @@
-// Fetches your Strava year-to-date distance for running, cycling and swimming,
-// converts to miles, and writes miles.json for the widget. Node 18+, no dependencies.
+// Pulls your Strava activity history and writes miles.json for the widget:
+//   - current-year totals, split by run / ride / swim
+//   - a combined miles total for every year since your first activity
+// Node 18+, no dependencies.
 //
 //   STRAVA_CLIENT_ID=... STRAVA_CLIENT_SECRET=... STRAVA_REFRESH_TOKEN=... node fetch-strava-miles.js
 //
 // Optional env vars:
-//   OUT   output path (default: miles.json)
-//
-// Strava's "year to date" totals reset on Jan 1, so the counter starts fresh each year.
+//   OUT  output path (default: miles.json)
 
 const fs = require("fs");
 
@@ -15,18 +15,19 @@ if (!STRAVA_CLIENT_ID || !STRAVA_CLIENT_SECRET || !STRAVA_REFRESH_TOKEN) {
   console.error("Missing STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET or STRAVA_REFRESH_TOKEN");
   process.exit(1);
 }
-
 const out = process.env.OUT || "miles.json";
-const M_PER_MILE = 1609.344;
-const M_PER_FOOT = 0.3048;
+
+// Which Strava activity types count toward each sport. Edit to taste
+// (e.g. add "EBikeRide" to cycling, or "Walk" as a new sport).
+const SPORTS = {
+  run: ["Run", "TrailRun", "VirtualRun"],
+  ride: ["Ride", "VirtualRide", "GravelRide", "MountainBikeRide", "Handcycle"],
+  swim: ["Swim"],
+};
+const sportOf = type => Object.keys(SPORTS).find(k => SPORTS[k].includes(type));
+
+const M_PER_MILE = 1609.344, M_PER_FOOT = 0.3048;
 const round1 = n => Math.round(n * 10) / 10;
-const toMiles = m => round1(m / M_PER_MILE);
-const sport = t => ({
-  miles: toMiles(t?.distance || 0),
-  count: t?.count || 0,
-  hours: round1((t?.moving_time || 0) / 3600),
-  elevationFt: Math.round((t?.elevation_gain || 0) / M_PER_FOOT),
-});
 
 async function json(url, opts) {
   const res = await fetch(url, opts);
@@ -50,24 +51,58 @@ async function json(url, opts) {
   }
   const auth = { headers: { Authorization: `Bearer ${tok.access_token}` } };
 
-  const me = await json("https://www.strava.com/api/v3/athlete", auth);
-  const stats = await json(`https://www.strava.com/api/v3/athletes/${me.id}/stats`, auth);
+  // Page through every activity (200 per request).
+  const activities = [];
+  for (let page = 1; ; page++) {
+    const batch = await json(`https://www.strava.com/api/v3/athlete/activities?per_page=200&page=${page}`, auth);
+    if (!batch.length) break;
+    activities.push(...batch);
+  }
 
-  const sports = {
-    run: sport(stats.ytd_run_totals),
-    ride: sport(stats.ytd_ride_totals),
-    swim: sport(stats.ytd_swim_totals),
-  };
-  const sum = k => Object.values(sports).reduce((a, x) => a + x[k], 0);
+  const thisYear = new Date().getFullYear();
+  const blank = () => ({ meters: 0, count: 0, seconds: 0, climb: 0 });
+  const byYear = {};                                   // year -> combined totals
+  const current = { run: blank(), ride: blank(), swim: blank() };
+
+  for (const a of activities) {
+    const sport = sportOf(a.sport_type || a.type);
+    if (!sport) continue;
+    const year = Number(String(a.start_date_local).slice(0, 4));
+    const y = (byYear[year] ||= blank());
+    y.meters += a.distance || 0; y.count += 1; y.seconds += a.moving_time || 0;
+    if (year === thisYear) {
+      const c = current[sport];
+      c.meters += a.distance || 0; c.count += 1; c.seconds += a.moving_time || 0; c.climb += a.total_elevation_gain || 0;
+    }
+  }
+
+  const sports = {};
+  for (const [k, c] of Object.entries(current)) {
+    sports[k] = {
+      miles: round1(c.meters / M_PER_MILE), count: c.count,
+      hours: round1(c.seconds / 3600), elevationFt: Math.round(c.climb / M_PER_FOOT),
+    };
+  }
+  const sum = k => Object.values(sports).reduce((s, x) => s + x[k], 0);
+
+  // Every year from your first activity to now, including empty years.
+  const firstYear = Math.min(thisYear, ...Object.keys(byYear).map(Number));
+  const years = [];
+  for (let y = firstYear; y <= thisYear; y++) {
+    const t = byYear[y] || blank();
+    years.push({ year: y, miles: round1(t.meters / M_PER_MILE), count: t.count, hours: round1(t.seconds / 3600) });
+  }
 
   const result = {
-    year: new Date().getFullYear(),
+    year: thisYear,
     miles: round1(sum("miles")),
     count: sum("count"),
     hours: round1(sum("hours")),
     sports,
+    years,
+    allTimeMiles: round1(years.reduce((s, y) => s + y.miles, 0)),
     updated: new Date().toISOString(),
   };
   fs.writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
-  console.log(`Wrote ${out}:`, result);
+  console.log(`Wrote ${out}: ${activities.length} activities, ${years.length} years, ${result.allTimeMiles} miles all-time`);
 })().catch(e => { console.error(e.message); process.exit(1); });
