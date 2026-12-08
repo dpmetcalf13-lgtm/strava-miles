@@ -4,7 +4,6 @@
 //   STRAVA_CLIENT_ID=... STRAVA_CLIENT_SECRET=... STRAVA_REFRESH_TOKEN=... node fetch-strava-miles.js
 //
 // Optional env vars:
-//   GOAL  annual miles goal for the progress ring (default: 1000)
 //   OUT   output path (default: miles.json)
 //
 // Strava's "year to date" totals reset on Jan 1, so the counter starts fresh each year.
@@ -17,10 +16,17 @@ if (!STRAVA_CLIENT_ID || !STRAVA_CLIENT_SECRET || !STRAVA_REFRESH_TOKEN) {
   process.exit(1);
 }
 
-const goal = Number(process.env.GOAL || 1000);
 const out = process.env.OUT || "miles.json";
 const M_PER_MILE = 1609.344;
-const toMiles = m => Math.round((m / M_PER_MILE) * 10) / 10;
+const M_PER_FOOT = 0.3048;
+const round1 = n => Math.round(n * 10) / 10;
+const toMiles = m => round1(m / M_PER_MILE);
+const sport = t => ({
+  miles: toMiles(t?.distance || 0),
+  count: t?.count || 0,
+  hours: round1((t?.moving_time || 0) / 3600),
+  elevationFt: Math.round((t?.elevation_gain || 0) / M_PER_FOOT),
+});
 
 async function json(url, opts) {
   const res = await fetch(url, opts);
@@ -47,14 +53,19 @@ async function json(url, opts) {
   const me = await json("https://www.strava.com/api/v3/athlete", auth);
   const stats = await json(`https://www.strava.com/api/v3/athletes/${me.id}/stats`, auth);
 
-  const run = toMiles(stats.ytd_run_totals?.distance || 0);
-  const ride = toMiles(stats.ytd_ride_totals?.distance || 0);
-  const swim = toMiles(stats.ytd_swim_totals?.distance || 0);
-  const miles = Math.round((run + ride + swim) * 10) / 10;
+  const sports = {
+    run: sport(stats.ytd_run_totals),
+    ride: sport(stats.ytd_ride_totals),
+    swim: sport(stats.ytd_swim_totals),
+  };
+  const sum = k => Object.values(sports).reduce((a, x) => a + x[k], 0);
 
   const result = {
     year: new Date().getFullYear(),
-    miles, run, ride, swim, goal,
+    miles: round1(sum("miles")),
+    count: sum("count"),
+    hours: round1(sum("hours")),
+    sports,
     updated: new Date().toISOString(),
   };
   fs.writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
