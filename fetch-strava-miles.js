@@ -83,7 +83,6 @@ async function json(url, opts) {
       hours: round1(c.seconds / 3600), elevationFt: Math.round(c.climb / M_PER_FOOT),
     };
   }
-  const sum = k => Object.values(sports).reduce((s, x) => s + x[k], 0);
 
   // Every year from your first activity to now, including empty years.
   const firstYear = Math.min(thisYear, ...Object.keys(byYear).map(Number));
@@ -95,12 +94,14 @@ async function json(url, opts) {
 
   const result = {
     year: thisYear,
-    miles: round1(sum("miles")),
-    count: sum("count"),
-    hours: round1(sum("hours")),
+    // Totals come from the unrounded data (not the sum of rounded sport figures),
+    // so they always match the matching row in the year-by-year list.
+    miles: years.find(y => y.year === thisYear).miles,
+    count: years.find(y => y.year === thisYear).count,
+    hours: years.find(y => y.year === thisYear).hours,
     sports,
     years,
-    allTimeMiles: round1(years.reduce((s, y) => s + y.miles, 0)),
+    allTimeMiles: round1(Object.values(byYear).reduce((s, t) => s + t.meters, 0) / M_PER_MILE),
     updated: new Date().toISOString(),
   };
   fs.writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
