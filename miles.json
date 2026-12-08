@@ -1,9 +1,72 @@
 {
   "year": 2026,
   "miles": 2094.4,
-  "run": 662.5,
-  "ride": 1424.1,
-  "swim": 7.8,
-  "goal": 1000,
-  "updated": "2026-12-08T20:18:14.408Z"
+  "count": 178,
+  "hours": 177.1,
+  "sports": {
+    "run": {
+      "miles": 662.5,
+      "count": 106,
+      "hours": 98.9,
+      "elevationFt": 30814
+    },
+    "ride": {
+      "miles": 1424.1,
+      "count": 65,
+      "hours": 74.1,
+      "elevationFt": 79462
+    },
+    "swim": {
+      "miles": 7.8,
+      "count": 7,
+      "hours": 4.1,
+      "elevationFt": 0
+    }
+  },
+  "years": [
+    {
+      "year": 2020,
+      "miles": 495.5,
+      "count": 56,
+      "hours": 43.6
+    },
+    {
+      "year": 2021,
+      "miles": 835.6,
+      "count": 111,
+      "hours": 74.9
+    },
+    {
+      "year": 2022,
+      "miles": 900.7,
+      "count": 100,
+      "hours": 90.4
+    },
+    {
+      "year": 2023,
+      "miles": 1267.6,
+      "count": 101,
+      "hours": 97.2
+    },
+    {
+      "year": 2024,
+      "miles": 2253.8,
+      "count": 161,
+      "hours": 210.6
+    },
+    {
+      "year": 2025,
+      "miles": 2869.6,
+      "count": 190,
+      "hours": 218.5
+    },
+    {
+      "year": 2026,
+      "miles": 2094.3,
+      "count": 178,
+      "hours": 177.1
+    }
+  ],
+  "allTimeMiles": 10717.1,
+  "updated": "2026-12-08T20:50:45.156Z"
 }
