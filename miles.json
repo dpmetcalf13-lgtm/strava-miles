@@ -1,14 +1,14 @@
 {
   "year": 2026,
-  "miles": 2094.3,
-  "count": 178,
-  "hours": 177.1,
+  "miles": 2107.6,
+  "count": 180,
+  "hours": 179.2,
   "sports": {
     "run": {
-      "miles": 662.5,
-      "count": 106,
-      "hours": 98.9,
-      "elevationFt": 30814
+      "miles": 675.8,
+      "count": 108,
+      "hours": 101,
+      "elevationFt": 31788
     },
     "ride": {
       "miles": 1424.1,
@@ -62,11 +62,11 @@
     },
     {
       "year": 2026,
-      "miles": 2094.3,
-      "count": 178,
-      "hours": 177.1
+      "miles": 2107.6,
+      "count": 180,
+      "hours": 179.2
     }
   ],
-  "allTimeMiles": 10717.2,
-  "updated": "2026-12-08T20:57:17.320Z"
+  "allTimeMiles": 10730.5,
+  "updated": "2026-12-14T13:29:07.532Z"
 }
